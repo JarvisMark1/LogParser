@@ -9,19 +9,6 @@
 class ParsedRecordModel : public QAbstractTableModel {
     Q_OBJECT
 public:
-    // All possible field identifiers
-    enum FieldId {
-        FLine = 0,
-        FTopic,
-        FTimestamp,
-        FAx, FAy, FAz,
-        FGx, FGy, FGz,
-        FLat, FLon, FH,
-        FVn, FVe, FVd,
-        FStatus,
-        FieldIdCount
-    };
-
     explicit ParsedRecordModel(QObject *parent = nullptr);
 
     int rowCount(const QModelIndex &parent = {}) const override;
@@ -36,13 +23,14 @@ public:
     // Statistics
     int matchedCount() const;
 
+    // Column names (for export etc.)
+    const QStringList &visibleColumns() const { return m_visibleColumns; }
+
 private:
     void rebuildVisibleColumns();
-    QVariant fieldValue(const ParsedRecord &r, FieldId fid) const;
-    static QString fieldHeader(FieldId fid);
 
     QVector<ParsedRecord> m_records;
-    QVector<FieldId> m_visibleColumns;   // only columns with data
+    QStringList m_visibleColumns;   // dynamic column names discovered from data
 };
 
 #endif // PARSEDRECORDMODEL_H

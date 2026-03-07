@@ -10,26 +10,19 @@ void Normalizer::setMapping(const QMap<QString, FieldMapping> &mapping)
 void Normalizer::normalize(QVector<ParsedRecord> &records) const
 {
     for (auto &rec : records) {
-        auto applyField = [&](const QString &fieldName, double &value) {
-            if (std::isnan(value)) return;
-            auto it = m_mapping.find(fieldName);
-            if (it != m_mapping.end() && !it->unitOut.isEmpty()) {
-                value = convert(value, it->unitIn, it->unitOut);
-            }
-        };
+        // Iterate over all fields in the record and apply conversions
+        for (auto it = rec.fields.begin(); it != rec.fields.end(); ++it) {
+            auto mappingIt = m_mapping.find(it.key());
+            if (mappingIt == m_mapping.end() || mappingIt->unitOut.isEmpty())
+                continue;
 
-        applyField("ax", rec.ax);
-        applyField("ay", rec.ay);
-        applyField("az", rec.az);
-        applyField("gx", rec.gx);
-        applyField("gy", rec.gy);
-        applyField("gz", rec.gz);
-        applyField("lat", rec.lat);
-        applyField("lon", rec.lon);
-        applyField("h", rec.h);
-        applyField("vn", rec.vn);
-        applyField("ve", rec.ve);
-        applyField("vd", rec.vd);
+            bool ok = false;
+            double value = it->toDouble(&ok);
+            if (!ok) continue;
+
+            double converted = convert(value, mappingIt->unitIn, mappingIt->unitOut);
+            *it = QString::number(converted, 'g', 10);
+        }
     }
 }
 

@@ -11,7 +11,6 @@
 #include <QStatusBar>
 #include <QLabel>
 #include <QApplication>
-#include <cmath>
 
 LogParserStudioWindow::LogParserStudioWindow(QWidget *parent)
     : QMainWindow(parent)
@@ -161,40 +160,18 @@ void LogParserStudioWindow::onExportCsv()
         return;
     }
 
-    QString dir = QFileDialog::getExistingDirectory(this, tr("Select Export Directory"));
-    if (dir.isEmpty()) return;
+    QString path = QFileDialog::getSaveFileName(
+        this, tr("Export CSV"), QString(),
+        tr("CSV Files (*.csv);;All Files (*)"));
+    if (path.isEmpty()) return;
 
-    int imuExported = 0, gnssExported = 0;
-
-    // Count IMU and GNSS records
-    for (const auto &r : m_parsedRecords) {
-        bool hasAcc = !std::isnan(r.ax) || !std::isnan(r.ay) || !std::isnan(r.az);
-        bool hasGyro = !std::isnan(r.gx) || !std::isnan(r.gy) || !std::isnan(r.gz);
-        bool hasGnss = !std::isnan(r.lat) || !std::isnan(r.lon);
-        if (hasAcc || hasGyro) imuExported++;
-        if (hasGnss) gnssExported++;
+    if (m_exporter.exportCsv(path, m_parsedRecords)) {
+        m_statusLabel->setText(tr("Exported %1 records to %2")
+                                   .arg(m_parsedRecords.size())
+                                   .arg(path));
+    } else {
+        QMessageBox::warning(this, tr("Error"), tr("Failed to export CSV."));
     }
-
-    // Export IMU
-    if (imuExported > 0) {
-        QString imuPath = dir + "/imu.csv";
-        m_exporter.exportImuCsv(imuPath, m_parsedRecords);
-    }
-
-    // Export GNSS
-    if (gnssExported > 0) {
-        QString gnssPath = dir + "/gnss.csv";
-        m_exporter.exportGnssCsv(gnssPath, m_parsedRecords);
-    }
-
-    // Export all
-    QString allPath = dir + "/all_parsed.csv";
-    m_exporter.exportAllCsv(allPath, m_parsedRecords);
-
-    m_statusLabel->setText(tr("Exported to %1 (IMU: %2, GNSS: %3)")
-                               .arg(dir)
-                               .arg(imuExported)
-                               .arg(gnssExported));
 }
 
 void LogParserStudioWindow::onReset()

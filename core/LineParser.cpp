@@ -47,54 +47,28 @@ QVector<ParsedRecord> LineParser::parseAll(const QStringList &lines, int skipFir
 
 void LineParser::fillRecord(ParsedRecord &rec, const QRegularExpressionMatch &match) const
 {
-    auto tryDouble = [&](const QString &name) -> double {
+    // Dynamically extract all named capture groups from the regex match
+    QStringList groupNames = m_regex.namedCaptureGroups();
+    for (const QString &name : groupNames) {
+        if (name.isEmpty()) continue;  // unnamed group
         QString val = match.captured(name);
-        if (val.isEmpty()) return std::nan("");
-        bool ok = false;
-        double d = val.toDouble(&ok);
-        return ok ? d : std::nan("");
-    };
+        if (!val.isEmpty())
+            rec.fields[name] = val;
+    }
 
-    rec.timestamp = tryDouble("timestamp");
-    if (std::isnan(rec.timestamp))
-        rec.timestamp = tryDouble("t");
-
-    rec.ax = tryDouble("ax");
-    rec.ay = tryDouble("ay");
-    rec.az = tryDouble("az");
-    rec.gx = tryDouble("gx");
-    rec.gy = tryDouble("gy");
-    rec.gz = tryDouble("gz");
-
-    rec.lat = tryDouble("lat");
-    rec.lon = tryDouble("lon");
-    rec.h   = tryDouble("h");
-    rec.vn  = tryDouble("vn");
-    rec.ve  = tryDouble("ve");
-    rec.vd  = tryDouble("vd");
-
-    QString statusVal = match.captured("status");
-    if (!statusVal.isEmpty())
-        rec.status = statusVal;
-
-    // Capture topic from regex named group first
-    QString topicVal = match.captured("topic");
-    if (!topicVal.isEmpty())
-        rec.topic = topicVal;
-
-    // Auto-detect topic as fallback if not captured
-    if (rec.topic.isEmpty()) {
-        bool hasAcc = !std::isnan(rec.ax) || !std::isnan(rec.ay) || !std::isnan(rec.az);
-        bool hasGyro = !std::isnan(rec.gx) || !std::isnan(rec.gy) || !std::isnan(rec.gz);
-        bool hasGnss = !std::isnan(rec.lat) || !std::isnan(rec.lon);
+    // Auto-detect topic as fallback if not captured by regex
+    if (rec.topic().isEmpty()) {
+        bool hasAcc  = rec.fields.contains("ax") || rec.fields.contains("ay") || rec.fields.contains("az");
+        bool hasGyro = rec.fields.contains("gx") || rec.fields.contains("gy") || rec.fields.contains("gz");
+        bool hasGnss = rec.fields.contains("lat") || rec.fields.contains("lon");
 
         if (hasAcc && hasGyro)
-            rec.topic = "IMU";
+            rec.setTopic("IMU");
         else if (hasAcc)
-            rec.topic = "ACC";
+            rec.setTopic("ACC");
         else if (hasGyro)
-            rec.topic = "GYRO";
+            rec.setTopic("GYRO");
         if (hasGnss)
-            rec.topic = hasAcc || hasGyro ? "MIXED" : "GNSS";
+            rec.setTopic(hasAcc || hasGyro ? "MIXED" : "GNSS");
     }
 }

@@ -9,12 +9,11 @@ class Exporter {
 public:
     Exporter() = default;
 
-    bool exportImuCsv(const QString &path, const QVector<ParsedRecord> &records) const;
-    bool exportGnssCsv(const QString &path, const QVector<ParsedRecord> &records) const;
-    bool exportAllCsv(const QString &path, const QVector<ParsedRecord> &records) const;
+    // Export all parsed records to CSV with dynamic columns
+    bool exportCsv(const QString &path, const QVector<ParsedRecord> &records) const;
 
-private:
-    QString formatDouble(double v) const;
+    // Legacy compatibility wrappers (both call exportCsv now)
+    bool exportAllCsv(const QString &path, const QVector<ParsedRecord> &records) const { return exportCsv(path, records); }
 };
 
 #endif // EXPORTER_H
